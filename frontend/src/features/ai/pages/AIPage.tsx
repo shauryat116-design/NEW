@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Loader2, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useAIConfigs } from '../hooks/useAIConfigs';
-import { useAIRemainingCredits } from '../hooks/useAIUsage';
+import { useAIRemainingCredits, useAIUsageRecords } from '../hooks/useAIUsage';
 import { useConfirm } from '@/lib/hooks/useConfirm';
 import { isInsForgeCloudProject } from '@/lib/utils/utils';
 import { Tabs, Tab, ConfirmDialog } from '@insforge/ui';
@@ -14,7 +14,23 @@ import {
   type SortDirection,
 } from '../helpers';
 import { ModelRow } from '../components';
-import type { AIModelSchema } from '@insforge/shared-schemas';
+import type { AIModelSchema, AIUsageRecordSchema } from '@insforge/shared-schemas';
+
+function UsageTypeBadge({ type }: { type?: string }) {
+  const label = type ?? 'chat';
+  const styles: Record<string, string> = {
+    chat: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+    embedding: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+    image_generation: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  };
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${styles[label] ?? styles['chat']}`}
+    >
+      {label === 'image_generation' ? 'image' : label}
+    </span>
+  );
+}
 
 export default function AIPage() {
   const {
@@ -147,6 +163,9 @@ export default function AIPage() {
 
   const isLoading = isLoadingModels || isLoadingConfigurations;
 
+  const { data: usageData, isLoading: isLoadingUsage } = useAIUsageRecords({ limit: '10' });
+  const recentUsage = usageData?.records ?? [];
+
   return (
     <div className="h-full flex flex-col bg-[rgb(var(--semantic-0))]">
       {/* Header Section - Fixed */}
@@ -262,6 +281,46 @@ export default function AIPage() {
               </div>
             </div>
           )}
+          {/* Recent Usage */}
+          <div className="mt-6 bg-card border border-[var(--alpha-8)] rounded py-2 flex flex-col">
+            <div className="px-4 py-2 text-sm font-medium text-foreground border-b border-[var(--alpha-8)]">
+              Recent Usage
+            </div>
+            <div className="grid grid-cols-4 gap-x-2.5 h-8 items-center text-sm leading-5 text-muted-foreground px-4 border-b border-[var(--alpha-8)]">
+              <div>Model</div>
+              <div>Type</div>
+              <div>Input tokens</div>
+              <div>Output tokens</div>
+            </div>
+            {isLoadingUsage ? (
+              <div className="flex items-center justify-center h-20">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : recentUsage.length === 0 ? (
+              <div className="flex items-center justify-center h-20 text-sm text-muted-foreground">
+                No usage records yet.
+              </div>
+            ) : (
+              recentUsage.map((record: AIUsageRecordSchema) => (
+                <div
+                  key={record.id}
+                  className="grid grid-cols-4 gap-x-2.5 h-10 items-center text-sm px-4 border-b border-[var(--alpha-8)] last:border-b-0 hover:bg-[var(--alpha-4)] transition-colors"
+                >
+                  <div
+                    className="truncate text-foreground"
+                    title={record.model ?? record.modelId ?? '—'}
+                  >
+                    {record.model ?? record.modelId ?? '—'}
+                  </div>
+                  <div>
+                    <UsageTypeBadge type={record.usageType} />
+                  </div>
+                  <div className="text-foreground tabular-nums">{record.inputTokens ?? '—'}</div>
+                  <div className="text-foreground tabular-nums">{record.outputTokens ?? '—'}</div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 

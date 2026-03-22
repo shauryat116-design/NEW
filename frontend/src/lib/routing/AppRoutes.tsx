@@ -98,6 +98,7 @@ export function AppRoutes() {
                 <Route path="/dashboard/functions/schedules" element={<SchedulesPage />} />
                 <Route path="/dashboard/visualizer" element={<VisualizerPage />} />
                 <Route path="/dashboard/ai" element={<AIPage />} />
+
                 <Route
                   path="/dashboard/realtime"
                   element={<Navigate to="/dashboard/realtime/channels" replace />}
